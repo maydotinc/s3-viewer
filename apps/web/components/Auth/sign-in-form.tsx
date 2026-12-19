@@ -78,6 +78,7 @@ const SignInForm = ({
    // a sign-up that hits an existing account offers the reset that reclaims it,
    // including one a stranger registered and never verified
    const [offerReset, setOfferReset] = useState(false);
+   const [offerSignUp, setOfferSignUp] = useState(false);
    const passwordRef = useRef<HTMLInputElement>(null);
    const { data: config } = useInstanceConfig();
    const { mode: signUp, domains } = signUpPolicyState(config);
@@ -107,6 +108,7 @@ const SignInForm = ({
          signUp !== "closed" && (mode === "signup" || inviteId !== undefined);
       setPending(true);
       setOfferReset(false);
+      setOfferSignUp(false);
       const result = await continueWithPassword(address.data, parsed.data, {
          allowSignUp,
          inviteId,
@@ -124,6 +126,11 @@ const SignInForm = ({
             setEmailError(result.error);
          } else setPasswordError(result.error);
          setOfferReset(result.exists === true);
+         setOfferSignUp(
+            !allowSignUp &&
+               signUp !== "closed" &&
+               result.code === AuthErrorCode.INVALID_EMAIL_OR_PASSWORD
+         );
          setPending(false);
          return;
       }
@@ -195,17 +202,31 @@ const SignInForm = ({
                         if (passwordError) setPasswordError(null);
                      }}
                   />
-                  <FormError
-                     id="password-message"
-                     size="sm"
-                     hint={
-                        mode === "signup"
-                           ? `At least ${PASSWORD_MIN_LENGTH} characters.`
-                           : undefined
-                     }
-                  >
-                     {passwordError}
-                  </FormError>
+                  {offerSignUp && passwordError ? (
+                     <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                        <FormError id="password-message" size="sm">
+                           {passwordError}
+                        </FormError>
+                        <Link
+                           href={SITE_PATHS.signup}
+                           className={`${TEXT_LINK} text-sm/5`}
+                        >
+                           Create an account
+                        </Link>
+                     </div>
+                  ) : (
+                     <FormError
+                        id="password-message"
+                        size="sm"
+                        hint={
+                           mode === "signup"
+                              ? `At least ${PASSWORD_MIN_LENGTH} characters.`
+                              : undefined
+                        }
+                     >
+                        {passwordError}
+                     </FormError>
+                  )}
                </Field>
             </fieldset>
 

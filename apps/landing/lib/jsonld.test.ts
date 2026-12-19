@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildHowToJsonLd } from "@/components/HowTo/jsonld";
 import { buildUseCaseJsonLd } from "@/components/UseCases/jsonld";
 import { team } from "@/lib/team";
-import { MAY_URL, SITE_URL } from "@/lib/site-config";
+import { SITE_URL } from "@/lib/site-config";
 import { siteTitle } from "@/lib/site-title";
 import {
    aboutJsonLd,
@@ -16,7 +16,8 @@ import {
 } from "./jsonld";
 
 const FOUNDER_ID = "https://may.inc/aleem#person";
-const ORGANIZATION_ID = `${MAY_URL}#organization`;
+// written out in full: this has to equal the @id may.inc itself publishes.
+const ORGANIZATION_ID = "https://may.inc/#organization";
 const WEBSITE_ID = `${SITE_URL}#website`;
 
 type Graph = { "@context": string; "@graph": JsonLdNode[] };

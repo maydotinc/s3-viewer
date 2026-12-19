@@ -79,8 +79,18 @@ describe("password sign-in", () => {
       expect(container.textContent).toContain("Wrong email or password.");
    });
 
+   it("points a failed login to sign-up without saying whether the account exists", async () => {
+      const container = await submitAs("login");
+      expect(container.textContent).toContain("Create an account");
+      await act(async () =>
+         h.onPassword({ target: { value: "another-long-password" } })
+      );
+      expect(container.textContent).not.toContain("Create an account");
+   });
+
    it("creates the account from the sign-up page", async () => {
-      await submitAs("signup");
+      const container = await submitAs("signup");
+      expect(container.textContent).not.toContain("Create an account");
       expect(h.continueWithPassword).toHaveBeenCalledWith(
          "typo@gmial.com",
          "a-long-enough-password",

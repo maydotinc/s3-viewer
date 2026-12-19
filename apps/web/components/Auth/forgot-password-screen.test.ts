@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
    requestPasswordReset: vi.fn(),
    onEmailChange: (_value: string) => {},
    emailError: undefined as string | null | undefined,
+   signUpMode: "open",
 }));
 
 vi.mock("@/lib/auth", () => ({
@@ -17,6 +18,11 @@ vi.mock("@/lib/auth", () => ({
 vi.mock("@/lib/hooks/queries/useInstanceConfig", () => ({
    default: () => ({ data: { emailEnabled: true }, isPending: false }),
    emailState: () => "enabled",
+   signUpPolicyState: () => ({ mode: h.signUpMode, domains: [] }),
+}));
+vi.mock("next/link", () => ({
+   default: ({ children }: { children: ReactNode }) =>
+      createElement("a", null, children),
 }));
 vi.mock("./auth-layout", () => ({
    AuthLayout: ({ children }: { children: ReactNode }) =>
@@ -44,9 +50,6 @@ const buttonNamed = (container: HTMLElement, name: string) =>
       (button) => button.textContent?.trim() === name
    )!;
 
-const live = (container: HTMLElement, role: "alert" | "status") =>
-   container.querySelector(`[role="${role}"]`)!;
-
 const reachSentStep = async (container: HTMLElement) => {
    await act(async () => h.onEmailChange("person@example.com"));
    await act(async () => {
@@ -59,46 +62,33 @@ const reachSentStep = async (container: HTMLElement) => {
 beforeEach(() => {
    h.requestPasswordReset.mockReset();
    h.requestPasswordReset.mockResolvedValue({});
+   h.signUpMode = "open";
 });
 
-describe("resending a password reset link", () => {
-   it("swaps a failed resend for the confirmation in the slot reserved under the prompt", async () => {
+describe("an address that gets no reset email", () => {
+   it("points to sign-up, whatever the address", async () => {
       const container = await mountScreen();
       await reachSentStep(container);
-      const alert = live(container, "alert");
-      const status = live(container, "status");
-      expect(alert.textContent).toBe("");
-      expect(status.textContent).toBe("");
-
-      h.requestPasswordReset.mockResolvedValueOnce({
-         error: "Too many requests",
-      });
-      await act(async () => buttonNamed(container, "Send again").click());
-      await flushRuntime();
-      expect(alert.isConnected).toBe(true);
-      expect(alert.textContent).toBe("Too many requests");
-      expect(status.textContent).toBe("");
-
-      await act(async () => buttonNamed(container, "Send again").click());
-      await flushRuntime();
-      expect(h.requestPasswordReset).toHaveBeenCalledTimes(3);
-      expect(alert.textContent).toBe("");
-      expect(status.isConnected).toBe(true);
-      expect(status.textContent).toBe("Sent again.");
+      expect(container.textContent).toContain("create an account");
    });
 
-   it("drops the resend error when going back to change the email", async () => {
+   it("returns to an empty form to try another address", async () => {
       const container = await mountScreen();
       await reachSentStep(container);
-      h.requestPasswordReset.mockResolvedValueOnce({
-         error: "Too many requests",
-      });
-      await act(async () => buttonNamed(container, "Send again").click());
-      await flushRuntime();
-
       await act(async () =>
-         buttonNamed(container, "use another email").click()
+         buttonNamed(container, "Use another email").click()
+      );
+      expect(container.querySelector("h1")?.textContent).toBe(
+         "Reset your password"
       );
       expect(h.emailError).toBeNull();
+   });
+
+   it("offers no sign-up when sign-ups are closed", async () => {
+      h.signUpMode = "closed";
+      const container = await mountScreen();
+      await reachSentStep(container);
+      expect(container.textContent).toContain("Use another email");
+      expect(container.textContent).not.toContain("create an account");
    });
 });

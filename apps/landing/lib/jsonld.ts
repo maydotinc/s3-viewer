@@ -23,7 +23,7 @@ type Crumb = { name: string; url: string };
 type PageCrumb = { name: string; path: string };
 
 // match the @ids used on may.inc so both sites describe the same entities.
-const ORGANIZATION_ID = `${MAY_URL}#organization`;
+const ORGANIZATION_ID = `${MAY_URL}/#organization`;
 const WEBSITE_ID = `${SITE_URL}#website`;
 const APP_ID = `${SITE_URL}#app`;
 const SOURCE_ID = `${GITHUB_URL}#code`;
